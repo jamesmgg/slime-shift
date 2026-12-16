@@ -10,8 +10,13 @@ const browser = await chromium.launch({
   args: ['--enable-unsafe-swiftshader'],
 })
 const errors = []
-async function open(width, height, touch = false) {
-  const p = await browser.newPage({ viewport: { width, height }, hasTouch: touch, isMobile: touch })
+async function open(width, height, touch = false, deviceScaleFactor = 1) {
+  const p = await browser.newPage({
+    viewport: { width, height },
+    hasTouch: touch,
+    isMobile: touch,
+    deviceScaleFactor,
+  })
   p.on('pageerror', (e) => errors.push(e.message))
   p.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text())
@@ -78,10 +83,56 @@ async function desktop() {
   )
 }
 
+async function checkLayout(p) {
+  const layout = await p.evaluate(async () => {
+    // Wait for the CSS viewport and the camera's ResizeObserver to agree.
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    const canvas = document.querySelector('#world')
+    const controls = [
+      '#playfield',
+      '#stats',
+      '#wave',
+      '#utilities',
+      '#tools',
+      '#leftPad',
+      '#rightPad',
+      '#dash',
+    ]
+    return {
+      width: innerWidth,
+      height: innerHeight,
+      canvas: canvas.getBoundingClientRect().toJSON(),
+      pixels: canvas.width,
+      boxes: controls.map((id) => [id, document.querySelector(id).getBoundingClientRect().toJSON()]),
+    }
+  })
+  const { width, height, canvas, pixels, boxes } = layout
+  const size = width + '×' + height
+  assert.deepEqual(
+    [canvas.left, canvas.top, canvas.width, canvas.height],
+    [0, 0, width, height],
+    size + ' viewport',
+  )
+  assert.ok(pixels > width, size + ' should retain a high-resolution drawing buffer')
+  for (const [i, [id, b]] of boxes.entries()) {
+    assert.ok(
+      b.left >= 0 && b.top >= 0 && b.right <= width && b.bottom <= height && b.width > 0 && b.height > 0,
+      size + ' clipped ' + id,
+    )
+    for (const [other, c] of boxes.slice(0, i)) {
+      assert.ok(
+        b.bottom <= c.top || b.top >= c.bottom || b.right <= c.left || b.left >= c.right,
+        size + ' overlap between ' + id + ' and ' + other,
+      )
+    }
+  }
+}
+
 async function phone() {
-  const p = await open(390, 844, true)
+  const p = await open(390, 844, true, 3)
   await p.tap('#play')
   await p.waitForSelector('.touch #leftPad')
+  await checkLayout(p)
   const session = await p.context().newCDPSession(p)
   const drag = (type, touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints })
   await drag('touchStart', [
@@ -102,12 +153,14 @@ async function phone() {
     () => Number(document.querySelector('#dash').style.getPropertyValue('--ready')) < 1,
   )
   await p.setViewportSize({ width: 844, height: 390 })
+  await checkLayout(p)
   await p.waitForSelector('[data-boost]', { timeout: 65000 })
   await p.tap('[data-boost="0"]')
   await p.waitForSelector('#tools button[aria-label="Spray"]')
   await p.tap('#tools button[aria-label="Pulse"]')
   assert.equal(await p.textContent('#wave b'), 'Wave 2')
   await p.setViewportSize({ width: 390, height: 844 })
+  await checkLayout(p)
   await p.tap('#pause')
   await p.tap('.home')
   await p.close()
@@ -116,9 +169,30 @@ async function phone() {
   )
 }
 
+async function compactScreens() {
+  const p = await open(360, 640, true, 2)
+  await p.tap('#play')
+  await p.waitForSelector('.touch #leftPad')
+  for (const [width, height] of [
+    [360, 640],
+    [360, 554],
+    [320, 500],
+    [568, 240],
+    [667, 320],
+    [1024, 768],
+    [600, 800],
+  ]) {
+    await p.setViewportSize({ width, height })
+    await checkLayout(p)
+  }
+  await p.close()
+  console.log('High-density phone and tablet layouts passed, including short browser viewports.')
+}
+
 try {
   await desktop()
   await phone()
+  await compactScreens()
   assert.deepEqual(errors, [])
 } finally {
   if (errors.length) console.error(errors)

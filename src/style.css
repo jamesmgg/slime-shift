@@ -44,6 +44,16 @@ main,
   overflow: hidden;
   overscroll-behavior: none;
 }
+main {
+  height: 100dvh;
+}
+#world,
+#labels,
+#impact,
+#hud,
+#menu {
+  position: absolute;
+}
 button {
   font: inherit;
   color: inherit;
@@ -376,6 +386,9 @@ h1 img {
 
 /* In-game controls */
 #world {
+  /* WebGL's high-density drawing buffer must not dictate the layout size. */
+  width: 100%;
+  height: 100%;
   touch-action: none;
   cursor: crosshair;
 }
@@ -553,8 +566,22 @@ kbd {
 .pad {
   display: none;
 }
+.touch {
+  --pad: clamp(78px, 23vmin, 142px);
+  --dash: clamp(48px, 12vmin, 70px);
+  --slot: clamp(38px, 10vmin, 54px);
+  --bottom: max(16px, calc(env(safe-area-inset-bottom) + 8px));
+  --outer: max(10px, 3vw, env(safe-area-inset-left), env(safe-area-inset-right));
+}
+/* The camera fits the arena inside this space between the HUD and the sticks. */
+.touch #playfield {
+  position: absolute;
+  inset: calc(var(--top) + 3.5 * var(--hudSize) + 10px) max(env(safe-area-inset-right), 1px)
+    calc(var(--bottom) + max(var(--pad) + 20px, var(--slot) + var(--dash) + 17px))
+    max(env(safe-area-inset-left), 1px);
+}
 .touch .pad {
-  width: clamp(88px, 23vmin, 142px);
+  width: var(--pad);
   aspect-ratio: 1;
   display: grid;
   place-items: center;
@@ -590,8 +617,8 @@ kbd {
   gap: 5px;
 }
 .touch #tools button {
-  width: clamp(38px, 8vmin, 54px);
-  height: clamp(41px, 8vmin, 54px);
+  width: var(--slot);
+  height: var(--slot);
   padding: 0;
 }
 .touch #tools kbd,
@@ -601,23 +628,10 @@ kbd {
 }
 .touch #dash {
   border-radius: 50%;
-  width: clamp(52px, 11vmin, 72px);
-  height: clamp(52px, 11vmin, 72px);
-  bottom: calc(var(--bottom) + clamp(112px, 29vmin, 173px));
-  right: calc(var(--outer) + 8px);
-}
-@media (orientation: landscape) and (max-height: 580px) {
-  #hud {
-    --hudSize: 14px;
-  }
-  #hud .glass {
-    border-radius: 12px;
-  }
-  .touch #dash {
-    right: calc(var(--outer) + 112px);
-    bottom: calc(var(--bottom) + 58px);
-    border-radius: 50% !important;
-  }
+  width: var(--dash);
+  height: var(--dash);
+  bottom: calc(var(--bottom) + var(--slot) + 9px);
+  right: calc(50% - var(--dash) / 2);
 }
 @media (max-width: 550px) {
   #hud {
@@ -655,12 +669,82 @@ kbd {
   #hud {
     --hudSize: 13px;
   }
-  #hud:not([hidden]) ~ #utilities #sound {
-    display: none;
+  #hud.touch ~ #utilities {
+    --control: 38px;
+    right: 8px;
+    gap: 6px;
   }
   #stats {
     left: 7px;
     padding: 7px;
+  }
+}
+
+/* Wide phones have more room beside the arena than above or below it. */
+@media (min-aspect-ratio: 10/7) {
+  #hud.touch,
+  #hud.touch ~ #utilities {
+    --outer: max(8px, 1.5vw, env(safe-area-inset-left), env(safe-area-inset-right));
+    --rail: clamp(114px, 31vmin, 174px);
+    --hudSize: clamp(13px, 3.4vmin, 19px);
+    --slot: calc((var(--rail) - 10px) / 3);
+  }
+  .touch #playfield {
+    inset: max(4px, env(safe-area-inset-top)) calc(var(--outer) + var(--rail) + 4px)
+      max(4px, env(safe-area-inset-bottom));
+  }
+  .touch #stats,
+  .touch #wave {
+    width: var(--rail);
+    padding: 0.45em;
+    border-radius: 12px;
+  }
+  .touch #hearts,
+  .touch .points {
+    justify-content: center;
+  }
+  .touch #wave {
+    left: var(--outer);
+    top: calc(var(--top) + 3.8 * var(--hudSize) + 7px);
+    transform: none;
+  }
+  #hud.touch ~ #utilities,
+  .touch #tools {
+    width: var(--rail);
+    justify-content: center;
+    right: var(--outer);
+  }
+  .touch #tools {
+    left: auto;
+    transform: none;
+    bottom: auto;
+    top: calc(var(--top) + var(--control) + 10px);
+  }
+  .touch #leftPad {
+    left: calc(var(--outer) + (var(--rail) - var(--pad)) / 2);
+  }
+  .touch #rightPad {
+    right: calc(var(--outer) + (var(--rail) - var(--pad)) / 2);
+  }
+  .touch #dash {
+    right: calc(var(--outer) + (var(--rail) - var(--dash)) / 2);
+    bottom: calc(var(--bottom) + var(--pad) + 21px);
+  }
+}
+@media (min-aspect-ratio: 10/7) and (max-height: 286px) {
+  #hud.touch {
+    --pad: clamp(56px, 26vmin, 74px);
+    --dash: 44px;
+    --bottom: max(6px, env(safe-area-inset-bottom));
+  }
+  .touch .pad {
+    bottom: var(--bottom);
+  }
+  .touch .pad small {
+    display: none;
+  }
+  .touch #dash {
+    bottom: calc(var(--bottom) + var(--pad) + 8px);
   }
 }
 

@@ -368,7 +368,7 @@ function start() {
   forgetInput()
   paused = false
   try {
-    view ??= new View(ui.canvas, $('#labels'))
+    view ??= new View(ui.canvas, $('#labels'), $('#playfield'))
   } catch {
     modal(
       'WebGL unavailable',
@@ -379,7 +379,7 @@ function start() {
   ui.menu.hidden = $('#expand').hidden = true
   ui.hud.hidden = ui.canvas.hidden = $('#pause').hidden = false
   ui.hud.classList.toggle('touch', touch)
-  game = new Game(room, innerHeight > innerWidth, fx)
+  game = new Game(room, ui.canvas.clientHeight > ui.canvas.clientWidth, fx)
   view.reset(game)
   equip(0)
   health = ''
@@ -526,11 +526,16 @@ window.addEventListener('blur', () => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause()
 })
-window.addEventListener('resize', () => {
-  if (game) {
+function fitGame() {
+  const { clientWidth: width, clientHeight: height } = ui.canvas
+  if (!game || !width || !height) return
+  if (game.orient(height > width)) {
     forgetInput()
-    if (game.orient(innerHeight > innerWidth)) view.reset(game)
-    else view.resize()
-    if (!playing()) view.draw(0)
-  }
-})
+    view.reset(game)
+  } else view.resize()
+  if (!playing()) view.draw(0)
+}
+// Browser bars and safe-area changes can resize the layout without a rotation.
+const layoutObserver = new ResizeObserver(fitGame)
+layoutObserver.observe(ui.canvas)
+layoutObserver.observe($('#playfield'))

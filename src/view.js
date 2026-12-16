@@ -34,7 +34,7 @@ class Batch {
 }
 
 export class View {
-  constructor(canvas, labels) {
+  constructor(canvas, labels, playfield) {
     this.renderer = new T.WebGLRenderer({
       canvas,
       antialias: true,
@@ -42,6 +42,7 @@ export class View {
       powerPreference: 'high-performance',
     })
     this.labels = labels
+    this.playfield = playfield
     this.scene = new T.Scene()
     this.camera = new T.OrthographicCamera(-16, 16, 10, -10, 0.1, 110)
     this.scene.background = new T.Color('#081229')
@@ -119,27 +120,35 @@ export class View {
     this.resize()
   }
   resize() {
-    const w = (this.width = innerWidth),
-      h = (this.height = innerHeight)
+    const canvas = this.renderer.domElement
+    const w = (this.width = canvas.clientWidth),
+      h = (this.height = canvas.clientHeight)
+    if (!w || !h) return
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(2450000 / (w * h))))
     this.renderer.setSize(w, h, false)
     const g = this.game
     const fieldX = 2 * g.w + 2.5,
       fieldZ = (2 * g.h + 3.6) * sin
-    const landscape = w > h
-    const reserve = landscape ? 1.16 : 1.25
-    // Keep units large on narrow screens. Track gently only on a clipped axis.
-    const scale = (this.scale = Math.max(
-      Math.min(w / fieldX, h / (fieldZ * reserve)),
-      Math.min(w / 18, h / 17.4),
-    ))
+    const area = this.playfield.getBoundingClientRect()
+    const mobile = area.width > 0 && area.height > 0
+    const reserve = w > h ? 1.16 : 1.25
+    // Touch layouts keep both ends of the room visible, including during a dash.
+    const scale = (this.scale = mobile
+      ? Math.min(area.width / fieldX, area.height / fieldZ)
+      : Math.max(Math.min(w / fieldX, h / (fieldZ * reserve)), Math.min(w / 18, h / 17.4)))
     const cam = this.camera
     cam.left = -(cam.right = w / (2 * scale))
     cam.bottom = -(cam.top = h / (2 * scale))
     cam.updateProjectionMatrix()
-    this.limitX = Math.max(0, g.w + 1.25 - cam.right)
-    this.limitZ = Math.max(0, g.h + 1.8 - cam.top / (sin * reserve))
-    this.offset = landscape ? -0.65 : 0.98
+    this.limitX = mobile ? 0 : Math.max(0, g.w + 1.25 - cam.right)
+    this.limitZ = mobile ? 0 : Math.max(0, g.h + 1.8 - cam.top / (sin * reserve))
+    this.centerX = mobile ? (w - area.left - area.right) / (2 * scale) : 0
+    // Leave slightly more headroom at the far wall for the robot and jumping slimes.
+    this.offset = mobile ? (h - area.top - area.bottom) / (2 * scale * sin) - 0.25 : w > h ? -0.65 : 0.98
+    if (mobile) {
+      this.cx = this.centerX
+      this.cz = this.offset
+    }
   }
   screen(x, z, y = 0) {
     return [
@@ -396,7 +405,7 @@ export class View {
     this.shake *= Math.exp(-dt * 14)
     const smooth = 1 - Math.exp(-dt * 9)
     const track = (v, limit, extent) => clamp((v * limit) / (extent * 0.66), -limit, limit)
-    this.cx += (track(g.hero.x, this.limitX, g.w) - this.cx) * smooth
+    this.cx += (track(g.hero.x, this.limitX, g.w) + this.centerX - this.cx) * smooth
     this.cz += (track(g.hero.z, this.limitZ, g.h) + this.offset - this.cz) * smooth
     this.camera.position.set(
       this.cx + rand(-1, 1) * this.shake,
