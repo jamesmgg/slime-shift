@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
+    />
+    <title>Slime Shift · Arcade Survival</title>
+    <meta name="theme-color" content="#06142d" />
+    <meta
+      name="description"
+      content="Pop slimes, bank shots and dash through the swarm in three wild laboratories. A 3D arcade survival game for touch, mouse and keyboard."
+    />
+    <link rel="icon" href="/icon.svg" />
+    <link rel="preload" as="image" href="/lab.webp" />
+    <link rel="preload" as="image" href="/title.webp" />
+  </head>
+  <body>
+    <main>
+      <canvas id="world" aria-label="Slime Shift arena" hidden></canvas>
+      <div id="labels"></div>
+      <div id="impact"></div>
+      <section id="menu" aria-label="Main menu">
+        <div class="art"></div>
+        <div class="dust"></div>
+        <div class="record glass">
+          <i data-icon="trophy"></i>
+          <div>Best score <strong id="best">0</strong></div>
+        </div>
+        <div class="menu-stack">
+          <h1>
+            <img src="/title.webp" alt="Slime Shift" draggable="false" width="1561" height="1008" />
+          </h1>
+          <button class="action" id="play"><i data-icon="play"></i>Play</button>
+          <div id="selector" class="glass">
+            <button id="prev" aria-label="Previous arena"><i data-icon="left"></i></button>
+            <button id="arena" aria-label="Choose arena">
+              <i data-icon="map"></i><span id="room" aria-live="polite"></span>
+            </button>
+            <button id="next" aria-label="Next arena"><i data-icon="right"></i></button>
+          </div>
+          <button id="help"><i data-icon="help"></i>How to play</button>
+        </div>
+      </section>
+      <div id="hud" hidden>
+        <div id="stats" class="glass">
+          <div id="hearts"></div>
+          <div class="points"><span id="score">0</span><span id="combo"></span></div>
+        </div>
+        <div id="wave" class="glass"><b></b><small></small></div>
+        <div id="tools"></div>
+        <div id="leftPad" class="pad"><span></span><small>Move</small></div>
+        <div id="rightPad" class="pad"><span></span><small>Aim</small></div>
+        <button id="dash" class="glass" aria-label="Dash">
+          <i data-icon="dash"></i><span>Shift</span>
+        </button>
+        <div id="notice" role="status"></div>
+        <div id="hint" class="glass" hidden>WASD to move · Hold Space to fire</div>
+      </div>
+      <div id="utilities">
+        <button id="sound" class="glass" aria-label="Mute sound"></button>
+        <button id="expand" class="glass" aria-label="Enter fullscreen">
+          <i data-icon="expand"></i>
+        </button>
+        <button id="pause" class="glass" aria-label="Pause" hidden><i data-icon="pause"></i></button>
+      </div>
+      <dialog id="dialog" aria-labelledby="headline"></dialog>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
